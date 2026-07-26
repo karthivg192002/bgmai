@@ -1,0 +1,27 @@
+services:
+  bgm-api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "8080:8080"
+    environment:
+      DATABRICKS_TOKEN: "${DATABRICKS_TOKEN}"
+      Databricks__Host: "${DATABRICKS_HOST:-https://dbc-9cdea95b-cf07.cloud.databricks.com}"
+      Databricks__WarehouseId: "${DATABRICKS_WAREHOUSE_ID:-2a8b6b86472ad6f9}"
+      Databricks__JobId: "${DATABRICKS_JOB_ID:-806766193180360}"
+      Redis__ConnectionString: "redis:6379"
+    depends_on:
+      - redis
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    restart: unless-stopped
+
+volumes:
+  redis_data:

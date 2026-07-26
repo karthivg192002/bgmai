@@ -1,0 +1,25 @@
+bin/
+obj/
+.vs/
+*.user
+.env
+scratch_*
+*.received.*
+.tools/
+__pycache__/
+*.pyc
+.claude/scheduled_tasks.lock
+publish_linux/
+publish_linux_full/
+publish_linux;C/
+app_deploy/*.tar.gz.part*
+app_deploy/.databricks/
+
+deploy/k8s/secret.yaml
+
+# Terraform
+terraform/.terraform/
+terraform/*.tfstate
+terraform/*.tfstate.backup
+terraform/*.tfvars
+!terraform/*.tfvars.example

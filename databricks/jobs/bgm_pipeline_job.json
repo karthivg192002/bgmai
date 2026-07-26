@@ -1,0 +1,87 @@
+{
+  "name": "bgm-ai-pipeline",
+  "tags": { "project": "infinity-studio-bgm" },
+  "max_concurrent_runs": 4,
+  "timeout_seconds": 3600,
+  "parameters": [
+    { "name": "track_id", "default": "" },
+    { "name": "batch_limit", "default": "200" }
+  ],
+  "environments": [
+    {
+      "environment_key": "bgm_env",
+      "spec": {
+        "client": "3",
+        "dependencies": ["librosa==0.10.2", "databricks-sdk", "mlflow"]
+      }
+    }
+  ],
+  "tasks": [
+    {
+      "task_key": "ingest_autoloader",
+      "environment_key": "bgm_env",
+      "notebook_task": {
+        "notebook_path": "/Shared/bgm_service/notebooks/01_ingest_autoloader",
+        "base_parameters": { "catalog": "workspace", "schema": "bgm" }
+      }
+    },
+    {
+      "task_key": "feature_extraction",
+      "depends_on": [{ "task_key": "ingest_autoloader" }],
+      "environment_key": "bgm_env",
+      "notebook_task": {
+        "notebook_path": "/Shared/bgm_service/notebooks/02_feature_extraction",
+        "base_parameters": {
+          "catalog": "workspace",
+          "schema": "bgm",
+          "track_id": "{{job.parameters.track_id}}",
+          "batch_limit": "{{job.parameters.batch_limit}}"
+        }
+      }
+    },
+    {
+      "task_key": "emotion_classification",
+      "depends_on": [{ "task_key": "feature_extraction" }],
+      "environment_key": "bgm_env",
+      "notebook_task": {
+        "notebook_path": "/Shared/bgm_service/notebooks/03_emotion_classification",
+        "base_parameters": {
+          "catalog": "workspace",
+          "schema": "bgm",
+          "track_id": "{{job.parameters.track_id}}",
+          "batch_limit": "{{job.parameters.batch_limit}}",
+          "classification_endpoint": "databricks-meta-llama-3-3-70b-instruct"
+        }
+      }
+    },
+    {
+      "task_key": "embedding_generation",
+      "depends_on": [{ "task_key": "emotion_classification" }],
+      "environment_key": "bgm_env",
+      "notebook_task": {
+        "notebook_path": "/Shared/bgm_service/notebooks/04_embedding_generation",
+        "base_parameters": {
+          "catalog": "workspace",
+          "schema": "bgm",
+          "track_id": "{{job.parameters.track_id}}",
+          "batch_limit": "{{job.parameters.batch_limit}}",
+          "embedding_endpoint": "databricks-bge-large-en"
+        }
+      }
+    },
+    {
+      "task_key": "vector_index_sync",
+      "depends_on": [{ "task_key": "embedding_generation" }],
+      "environment_key": "bgm_env",
+      "notebook_task": {
+        "notebook_path": "/Shared/bgm_service/notebooks/05_vector_index_sync",
+        "base_parameters": { "index_name": "workspace.bgm.gold_track_catalog_index" }
+      }
+    }
+  ],
+  "schedule": {
+    "quartz_cron_expression": "0 0/15 * * * ?",
+    "timezone_id": "UTC",
+    "pause_status": "PAUSED"
+  }
+}

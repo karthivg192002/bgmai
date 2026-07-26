@@ -1,0 +1,16 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: bgm-api-config
+  namespace: bgm-service
+data:
+  Databricks__Host: "https://dbc-9cdea95b-cf07.cloud.databricks.com"
+  Databricks__WarehouseId: "2a8b6b86472ad6f9"
+  Databricks__Catalog: "workspace"
+  Databricks__Schema: "bgm"
+  Databricks__JobId: "806766193180360"
+  Databricks__VectorSearchEndpoint: "bgm-vector-search-endpoint"
+  Databricks__VectorSearchIndex: "workspace.bgm.gold_track_catalog_index"
+  Databricks__EmbeddingEndpoint: "databricks-bge-large-en"
+  Databricks__ClassificationEndpoint: "databricks-meta-llama-3-3-70b-instruct"
+  Redis__ConnectionString: "bgm-redis:6379"
