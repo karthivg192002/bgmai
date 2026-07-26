@@ -15,6 +15,9 @@ public static class HealthEndpoints
             return Results.Ok(new HealthStatus(status, sqlOk, vectorOk, cache.BackendName));
         }).WithTags("Health");
 
-        app.MapGet("/", () => Results.Redirect("/swagger"));
+        // Plain 200 with no Databricks dependency -- platform readiness/liveness probes (Databricks
+        // Apps, Kubernetes) hit "/" and a redirect or a dependency-backed check here can read as
+        // unhealthy even when the process itself is fine.
+        app.MapGet("/", () => Results.Text("BGM Service is running. See /swagger for API docs."));
     }
 }

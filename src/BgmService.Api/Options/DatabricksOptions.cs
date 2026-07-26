@@ -6,9 +6,6 @@ public class DatabricksOptions
 
     public string Host { get; set; } = string.Empty;
 
-    /// <summary>Read from the DATABRICKS_TOKEN env var in Program.cs, never from appsettings.</summary>
-    public string Token { get; set; } = string.Empty;
-
     public string WarehouseId { get; set; } = string.Empty;
     public string Catalog { get; set; } = "workspace";
     public string Schema { get; set; } = "bgm";

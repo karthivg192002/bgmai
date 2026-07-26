@@ -6,6 +6,14 @@ recommendations.
 
 - Architecture and design rationale: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 - Full API reference: [docs/API.md](docs/API.md)
+- **Integrating from another project**: [docs/INTEGRATION_GUIDE.md](docs/INTEGRATION_GUIDE.md) —
+  copy-paste curl/JS/Python for emotion+scene-based recommendation calls
+- **Test/demo console (upload + browse + recommend UI)**: a self-contained browser UI, points at
+  a running instance of this API via the URL field in its header (defaults to
+  `http://localhost:5074`)
+- **Live on Databricks Apps**: `https://bgm-service-api-7474648313177093.aws.databricksapps.com`
+  (see [docs/DATABRICKS_APPS_DEPLOYMENT.md](docs/DATABRICKS_APPS_DEPLOYMENT.md) for how it's
+  deployed, the real bugs that took to get it running, and how to redeploy)
 
 ## Repository layout
 
@@ -122,8 +130,11 @@ Project conventions:
   Databricks REST endpoints directly from an endpoint handler.
 - Any user-supplied value that ends up in a SQL statement **must** go through the `parameters`
   dictionary (`:name` placeholders), never string interpolation — see `ExecuteSqlAsync`.
-- Config lives in `Options/DatabricksOptions.cs` bound from the `Databricks` section; the token is
-  the one exception, injected only from the `DATABRICKS_TOKEN` env var in `Program.cs`.
+- Config lives in `Options/DatabricksOptions.cs` bound from the `Databricks` section.
+- Auth to Databricks is pluggable via `IDatabricksTokenProvider`: `OAuthTokenProvider` (used
+  automatically when `DATABRICKS_CLIENT_ID`/`DATABRICKS_CLIENT_SECRET` are set — this is how the
+  app authenticates as itself when running on Databricks Apps, no PAT involved) or
+  `StaticTokenProvider` (falls back to a `DATABRICKS_TOKEN` PAT for local/dev). See `Program.cs`.
 
 Rebuild after changes:
 ```bash
@@ -158,6 +169,11 @@ curl -X POST http://localhost:8080/api/music/recommend \
 ```
 
 Full request/response shapes for every endpoint: [docs/API.md](docs/API.md).
+
+Prefer a UI over curl? Open `ui/bgm_console.html` directly in a browser (no build step) — it talks
+to whatever API base URL you enter in its header field (defaults to `http://localhost:5074`) and
+gives you drag-and-drop upload with live pipeline status, a filterable catalog browser, and an
+emotion/scene recommend form.
 
 ### 7. Testing
 
@@ -195,13 +211,20 @@ found). If you add one, put it at `tests/BgmService.Api.Tests/` so CI picks it u
 
 ### 9. Deploying
 
-- **API**: `docker build` → push to a registry → `kubectl apply -f deploy/k8s/` (see
-  `deploy/k8s/secret.yaml.example` for the token secret — never commit the real one), or let
-  `.github/workflows/ci-cd.yml` do it on push to `main` (needs `DATABRICKS_HOST`, `DATABRICKS_TOKEN`,
-  `KUBE_CONFIG_BASE64` as GitHub Environment secrets).
-- **Databricks resources**: `terraform apply` in `terraform/` against a new workspace, or rerun the
-  `scripts/*.py` provisioning helpers directly against an existing one (that's what the live
-  hackathon deployment used — see `docs/ARCHITECTURE.md` section 2 for why).
+- **API on Databricks Apps** (how the live instance is actually running):
+  `bash scripts/deploy_databricks_app.sh` — see
+  [docs/DATABRICKS_APPS_DEPLOYMENT.md](docs/DATABRICKS_APPS_DEPLOYMENT.md) for the full story
+  (several real, non-obvious bugs had to be fixed to get .NET running there at all: a 10MB
+  per-file workspace limit, a read-only source directory, a missing ICU library, and switching
+  auth from a PAT to the app's own auto-provisioned OAuth service-principal identity).
+- **API on Kubernetes** (alternative/external hosting): `docker build` → push to a registry →
+  `kubectl apply -f deploy/k8s/` (see `deploy/k8s/secret.yaml.example` for the token secret — never
+  commit the real one), or let `.github/workflows/ci-cd.yml` do it on push to `main` (needs
+  `DATABRICKS_HOST`, `DATABRICKS_TOKEN`, `KUBE_CONFIG_BASE64` as GitHub Environment secrets).
+- **Databricks resources** (schema/tables/job/vector search): `terraform apply` in `terraform/`
+  against a new workspace, or rerun the `scripts/*.py` provisioning helpers directly against an
+  existing one (that's what the live hackathon deployment used — see `docs/ARCHITECTURE.md`
+  section 2 for why).
 
 ### 10. Known gaps (fair warning if you build on this)
 

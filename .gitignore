@@ -11,6 +11,9 @@ __pycache__/
 .claude/scheduled_tasks.lock
 publish_linux/
 publish_linux_full/
+app_deploy/
+app_deploy_diag/
+publish_linux_full/
 publish_linux;C/
 app_deploy/*.tar.gz.part*
 app_deploy/.databricks/

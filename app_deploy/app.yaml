@@ -1,12 +1,1 @@
 command: ["bash", "run.sh"]
-
-env:
-  - name: "DATABRICKS_TOKEN"
-    valueFrom: "bgm-token"
-
-resources:
-  - name: "bgm-token"
-    secret:
-      scope: "bgm-service"
-      key: "databricks-token"
-      permission: "READ"

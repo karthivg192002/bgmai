@@ -1,0 +1,530 @@
+<title>Infinity Studio — BGM Console</title>
+<style>
+/* Fonts: system stack fallback in the repo copy -- the published Artifact embeds real Fraunces/IBM Plex Sans/Mono via data-URI @font-face for a self-contained page. */
+
+:root{
+  --ground:#16151A; --surface:#1F1E24; --surface-2:#29282F; --border:#38363F;
+  --text:#EDEAE3; --text-muted:#9B98A3;
+  --accent:#3FBFAE; --accent-ink:#08201D;
+  --good:#4CAF7D; --warn:#E0A73E; --critical:#E2604F;
+  --shadow: 0 1px 0 rgba(0,0,0,.4), 0 8px 24px -12px rgba(0,0,0,.6);
+  --radius: 10px;
+  --emo-comedy:#F2C14E; --emo-dramatic:#C0392B; --emo-emotional:#D68FD6;
+  --emo-funky:#2ECC71; --emo-horror:#7C3AED; --emo-meditation:#4FB3BF;
+  --emo-mysterious:#5C6BC0; --emo-sad:#5B7DB1; --emo-thriller:#E67E22;
+  --emo-default:#8B93A1;
+}
+@media (prefers-color-scheme: light){
+  :root{
+    --ground:#F5F3EE; --surface:#FFFFFF; --surface-2:#ECE9E2; --border:#DDD8CC;
+    --text:#201E1B; --text-muted:#6B6760;
+    --accent:#1E8C7D; --accent-ink:#FFFFFF;
+    --good:#2E8B57; --warn:#B5790A; --critical:#C4432F;
+    --shadow: 0 1px 0 rgba(0,0,0,.04), 0 8px 24px -14px rgba(0,0,0,.25);
+  }
+}
+:root[data-theme="dark"]{
+  --ground:#16151A; --surface:#1F1E24; --surface-2:#29282F; --border:#38363F;
+  --text:#EDEAE3; --text-muted:#9B98A3;
+  --accent:#3FBFAE; --accent-ink:#08201D;
+  --good:#4CAF7D; --warn:#E0A73E; --critical:#E2604F;
+  --shadow: 0 1px 0 rgba(0,0,0,.4), 0 8px 24px -12px rgba(0,0,0,.6);
+}
+:root[data-theme="light"]{
+  --ground:#F5F3EE; --surface:#FFFFFF; --surface-2:#ECE9E2; --border:#DDD8CC;
+  --text:#201E1B; --text-muted:#6B6760;
+  --accent:#1E8C7D; --accent-ink:#FFFFFF;
+  --good:#2E8B57; --warn:#B5790A; --critical:#C4432F;
+  --shadow: 0 1px 0 rgba(0,0,0,.04), 0 8px 24px -14px rgba(0,0,0,.25);
+}
+
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{
+  background:var(--ground); color:var(--text);
+  font-family:'IBM Plex Sans', system-ui, sans-serif;
+  font-size:15px; line-height:1.5;
+  -webkit-font-smoothing:antialiased;
+}
+::selection{ background:var(--accent); color:var(--accent-ink); }
+
+.wrap{ max-width:1180px; margin:0 auto; padding:28px 24px 64px; }
+
+/* ---------- Header ---------- */
+.hdr{ display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap;
+  padding-bottom:20px; margin-bottom:24px; border-bottom:1px solid var(--border); }
+.brand{ display:flex; align-items:center; gap:12px; }
+.mark{ width:38px; height:38px; border-radius:9px; flex:none;
+  background:
+    conic-gradient(from 220deg, var(--accent), transparent 55%),
+    var(--surface-2);
+  border:1px solid var(--border);
+  position:relative;
+}
+.mark::after{ content:""; position:absolute; inset:9px; border-radius:5px; background:var(--ground);
+  box-shadow: inset 0 0 0 1px var(--border); }
+.brand-text h1{ font-family:'Fraunces', serif; font-weight:600; font-size:20px; margin:0; letter-spacing:.2px; }
+.brand-text p{ margin:0; font-size:11px; letter-spacing:.14em; text-transform:uppercase; color:var(--text-muted); }
+
+.hdr-right{ display:flex; align-items:center; gap:10px; }
+.api-input{ font-family:'IBM Plex Mono', monospace; font-size:12px; color:var(--text-muted);
+  background:var(--surface); border:1px solid var(--border); border-radius:7px; padding:7px 10px;
+  width:230px; }
+.api-input:focus{ outline:2px solid var(--accent); outline-offset:1px; color:var(--text); }
+
+.health{ display:flex; align-items:center; gap:8px; font-size:12px; color:var(--text-muted);
+  background:var(--surface); border:1px solid var(--border); border-radius:999px; padding:6px 12px 6px 10px; }
+.health .dot{ width:9px; height:9px; border-radius:50%; background:var(--text-muted); flex:none; position:relative; }
+.health .dot::after{ content:""; position:absolute; inset:-4px; border-radius:50%; border:1px solid currentColor; opacity:0; }
+.health.ok .dot{ background:var(--good); color:var(--good); }
+.health.ok .dot::after{ opacity:.5; animation:ping 2.2s ease-out infinite; }
+.health.bad .dot{ background:var(--critical); }
+@keyframes ping{ 0%{transform:scale(.6); opacity:.6;} 100%{transform:scale(2.2); opacity:0;} }
+
+/* ---------- Layout ---------- */
+.grid{ display:grid; grid-template-columns: 1.1fr 1fr; gap:20px; align-items:start; }
+@media (max-width: 880px){ .grid{ grid-template-columns:1fr; } }
+.col{ display:flex; flex-direction:column; gap:20px; }
+
+.panel{ background:var(--surface); border:1px solid var(--border); border-radius:var(--radius);
+  box-shadow:var(--shadow); overflow:hidden; }
+.panel-hd{ display:flex; align-items:baseline; justify-content:space-between; gap:10px;
+  padding:16px 18px 12px; }
+.panel-hd h2{ font-family:'Fraunces', serif; font-weight:600; font-size:16.5px; margin:0; }
+.panel-hd .hint{ font-size:11.5px; color:var(--text-muted); }
+.panel-bd{ padding:0 18px 18px; }
+
+.eyebrow{ font-size:10.5px; letter-spacing:.13em; text-transform:uppercase; color:var(--text-muted); font-weight:500;}
+
+/* ---------- Buttons / inputs ---------- */
+button{ font-family:'IBM Plex Sans', sans-serif; font-size:13.5px; font-weight:500; cursor:pointer;
+  border-radius:7px; border:1px solid var(--border); background:var(--surface-2); color:var(--text);
+  padding:9px 14px; transition:border-color .15s, background .15s; }
+button:hover{ border-color:var(--accent); }
+button:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }
+button.primary{ background:var(--accent); color:var(--accent-ink); border-color:var(--accent); }
+button.primary:hover{ filter:brightness(1.06); }
+button:disabled{ opacity:.5; cursor:not-allowed; }
+button.ghost{ background:transparent; }
+
+select, textarea, input[type=text], input[type=number]{
+  font-family:'IBM Plex Sans', sans-serif; font-size:13.5px; color:var(--text);
+  background:var(--surface-2); border:1px solid var(--border); border-radius:7px; padding:9px 11px;
+  width:100%;
+}
+textarea{ resize:vertical; min-height:64px; font-family:'IBM Plex Sans', sans-serif; }
+select:focus, textarea:focus, input:focus{ outline:2px solid var(--accent); outline-offset:1px; }
+label.field{ display:flex; flex-direction:column; gap:6px; margin-bottom:14px; }
+label.field > span{ font-size:11.5px; letter-spacing:.06em; text-transform:uppercase; color:var(--text-muted); font-weight:500; }
+
+.row2{ display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+
+/* ---------- Dropzone ---------- */
+.dropzone{ border:1.5px dashed var(--border); border-radius:9px; padding:22px 16px; text-align:center;
+  color:var(--text-muted); font-size:13px; cursor:pointer; transition:border-color .15s, background .15s; }
+.dropzone:hover, .dropzone.drag{ border-color:var(--accent); background:color-mix(in srgb, var(--accent) 6%, transparent); }
+.dropzone strong{ color:var(--text); font-weight:600; }
+.dropzone input{ display:none; }
+
+/* ---------- Queue / list rows ---------- */
+.queue{ display:flex; flex-direction:column; gap:8px; margin-top:14px; max-height:360px; overflow-y:auto; }
+.qrow{ display:flex; align-items:center; gap:10px; padding:9px 11px; border:1px solid var(--border);
+  border-radius:8px; background:var(--surface-2); font-size:12.5px; }
+.qrow .name{ flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:500; }
+.qrow .id{ font-family:'IBM Plex Mono', monospace; font-size:10.5px; color:var(--text-muted); }
+.stage-pill{ display:inline-flex; align-items:center; gap:5px; font-size:10.5px; letter-spacing:.04em;
+  padding:3px 9px; border-radius:999px; border:1px solid var(--border); white-space:nowrap; flex:none; }
+.stage-pill .sdot{ width:6px; height:6px; border-radius:50%; background:currentColor; }
+.stage-pill.processing{ color:var(--warn); }
+.stage-pill.completed{ color:var(--good); }
+.stage-pill.failed{ color:var(--critical); }
+
+.empty{ color:var(--text-muted); font-size:12.5px; padding:10px 2px; }
+
+/* ---------- Emotion pill ---------- */
+.emo-pill{ display:inline-flex; align-items:center; gap:6px; font-size:11px; font-weight:500;
+  padding:4px 10px 4px 8px; border-radius:999px; white-space:nowrap; }
+.emo-pill .edot{ width:7px; height:7px; border-radius:50%; background:var(--ec); flex:none; }
+.emo-pill{ background:color-mix(in srgb, var(--ec) 16%, var(--surface)); color:var(--ec); }
+
+/* ---------- Chips (emotion select) ---------- */
+.chiprow{ display:flex; flex-wrap:wrap; gap:7px; }
+.chip{ font-size:12px; padding:6px 12px; border-radius:999px; border:1px solid var(--border);
+  background:var(--surface-2); color:var(--text-muted); cursor:pointer; user-select:none; }
+.chip[aria-pressed="true"]{ background:color-mix(in srgb, var(--ec, var(--accent)) 20%, var(--surface));
+  color:var(--ec, var(--accent)); border-color:color-mix(in srgb, var(--ec, var(--accent)) 55%, var(--border)); font-weight:500; }
+
+/* ---------- Track rack (results / library rows) ---------- */
+.track{ border:1px solid var(--border); border-radius:9px; padding:12px 13px; background:var(--surface-2);
+  display:flex; flex-direction:column; gap:8px; }
+.track + .track{ margin-top:9px; }
+.track-top{ display:flex; align-items:flex-start; justify-content:space-between; gap:10px; }
+.track-name{ font-weight:600; font-size:13.5px; }
+.track-file{ font-family:'IBM Plex Mono', monospace; font-size:10.5px; color:var(--text-muted); margin-top:2px; }
+.track-meta{ display:flex; flex-wrap:wrap; gap:6px; }
+.stat-row{ display:flex; gap:16px; font-family:'IBM Plex Mono', monospace; font-size:11px; color:var(--text-muted);
+  font-variant-numeric:tabular-nums; }
+.stat-row b{ color:var(--text); font-weight:600; }
+
+.meter{ height:6px; border-radius:999px; background:var(--border); overflow:hidden; }
+.meter > i{ display:block; height:100%; border-radius:999px; background:linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent) 60%, var(--good)));
+  width:0%; transition:width .7s cubic-bezier(.2,.8,.2,1); }
+.meter-row{ display:flex; align-items:center; gap:8px; }
+.meter-row .score{ font-family:'IBM Plex Mono', monospace; font-size:11px; color:var(--text-muted); width:40px; text-align:right; flex:none; font-variant-numeric:tabular-nums; }
+
+.results{ display:flex; flex-direction:column; }
+.section-gap{ margin-top:22px; }
+
+.footer-note{ margin-top:26px; font-size:11.5px; color:var(--text-muted); text-align:center; }
+.footer-note code{ font-family:'IBM Plex Mono', monospace; }
+
+@media (prefers-reduced-motion: reduce){
+  .meter > i{ transition:none; }
+  .health .dot::after{ animation:none; }
+}
+</style>
+
+<div class="wrap">
+
+  <header class="hdr">
+    <div class="brand">
+      <div class="mark" aria-hidden="true"></div>
+      <div class="brand-text">
+        <h1>Infinity Studio</h1>
+        <p>BGM Recommendation Console</p>
+      </div>
+    </div>
+    <div class="hdr-right">
+      <input class="api-input" id="apiBase" type="text" value="http://localhost:5074" spellcheck="false" aria-label="API base URL" />
+      <div class="health" id="health"><span class="dot"></span><span id="healthLabel">Checking…</span></div>
+    </div>
+  </header>
+
+  <div class="grid">
+    <div class="col">
+
+      <section class="panel">
+        <div class="panel-hd">
+          <h2>Ingest</h2>
+          <span class="hint">Drop tracks to run the pipeline</span>
+        </div>
+        <div class="panel-bd">
+          <label class="dropzone" id="dropzone">
+            <div><strong>Drop audio files here</strong> or click to browse</div>
+            <div style="margin-top:4px;">mp3 · wav · flac · m4a · ogg</div>
+            <input type="file" id="fileInput" multiple accept=".mp3,.wav,.flac,.m4a,.ogg,audio/*" />
+          </label>
+          <div class="queue" id="queue">
+            <div class="empty">No uploads yet this session.</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-hd">
+          <h2>Catalog</h2>
+          <button class="ghost" id="refreshLibrary" style="padding:6px 11px; font-size:12px;">Refresh</button>
+        </div>
+        <div class="panel-bd">
+          <div class="chiprow" id="libraryFilter" style="margin-bottom:12px;"></div>
+          <div id="library"><div class="empty">Click refresh to load the catalog.</div></div>
+        </div>
+      </section>
+
+    </div>
+
+    <div class="col">
+      <section class="panel">
+        <div class="panel-hd">
+          <h2>Recommend</h2>
+          <span class="hint">Semantic search by scene &amp; emotion</span>
+        </div>
+        <div class="panel-bd">
+          <label class="field">
+            <span>Emotion</span>
+            <div class="chiprow" id="emotionChips"></div>
+          </label>
+          <label class="field">
+            <span>Scene description</span>
+            <textarea id="scene" placeholder="e.g. Ghost walking through an abandoned house at midnight">A lonely figure walking through a dark forest at night</textarea>
+          </label>
+          <div class="row2">
+            <label class="field">
+              <span>Intensity</span>
+              <select id="intensity">
+                <option value="">Any</option>
+                <option>Low</option>
+                <option selected>Medium</option>
+                <option>High</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Results</span>
+              <select id="topK">
+                <option>3</option>
+                <option selected>5</option>
+                <option>8</option>
+                <option>12</option>
+              </select>
+            </label>
+          </div>
+          <button class="primary" id="recommendBtn" style="width:100%;">Find matching tracks</button>
+
+          <div class="section-gap results" id="results"></div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <p class="footer-note">Talking to <code id="footerApi">http://localhost:5074</code> — run the API locally with <code>dotnet run</code> against your Databricks workspace.</p>
+</div>
+
+<script>
+const EMOTIONS = ["Comedy","Dramatic","Emotional","Funky","Horror","Meditation","Mysterious","Sad","Thriller"];
+const emoVar = e => `var(--emo-${(e||'').toLowerCase()}, var(--emo-default))`;
+
+function apiBase(){ return document.getElementById('apiBase').value.replace(/\/$/, ''); }
+document.getElementById('apiBase').addEventListener('change', () => {
+  localStorage.setItem('bgm_api_base', apiBase());
+  document.getElementById('footerApi').textContent = apiBase();
+  checkHealth();
+});
+(function initApiBase(){
+  const saved = localStorage.getItem('bgm_api_base');
+  if (saved) { document.getElementById('apiBase').value = saved; }
+  document.getElementById('footerApi').textContent = apiBase();
+})();
+
+async function api(path, opts){
+  const res = await fetch(apiBase() + path, opts);
+  let body = null;
+  try { body = await res.json(); } catch(e) {}
+  return { ok: res.ok, status: res.status, body };
+}
+
+/* ---------- Health ---------- */
+async function checkHealth(){
+  const el = document.getElementById('health');
+  const label = document.getElementById('healthLabel');
+  try {
+    const { ok, body } = await api('/api/health');
+    if (ok && body && body.status === 'Healthy') {
+      el.className = 'health ok'; label.textContent = 'Healthy · ' + body.cacheBackend + ' cache';
+    } else if (ok && body) {
+      el.className = 'health bad'; label.textContent = 'Degraded';
+    } else {
+      el.className = 'health bad'; label.textContent = 'Unreachable';
+    }
+  } catch(e) {
+    el.className = 'health bad'; label.textContent = 'Unreachable';
+  }
+}
+checkHealth();
+setInterval(checkHealth, 30000);
+
+/* ---------- Emotion pill helper ---------- */
+function emoPill(primary, secondary){
+  if (!primary) return '';
+  const v = emoVar(primary);
+  let html = `<span class="emo-pill" style="--ec:${v}"><span class="edot"></span>${primary}</span>`;
+  if (secondary && secondary !== primary) {
+    html += `<span class="emo-pill" style="--ec:${emoVar(secondary)}"><span class="edot"></span>${secondary}</span>`;
+  }
+  return html;
+}
+
+/* ---------- Ingest / upload ---------- */
+const queueEl = document.getElementById('queue');
+const dropzone = document.getElementById('dropzone');
+const fileInput = document.getElementById('fileInput');
+
+['dragenter','dragover'].forEach(evt => dropzone.addEventListener(evt, e => { e.preventDefault(); dropzone.classList.add('drag'); }));
+['dragleave','drop'].forEach(evt => dropzone.addEventListener(evt, e => { e.preventDefault(); dropzone.classList.remove('drag'); }));
+dropzone.addEventListener('drop', e => { handleFiles(e.dataTransfer.files); });
+fileInput.addEventListener('change', e => { handleFiles(e.target.files); e.target.value = ''; });
+
+function handleFiles(fileList){
+  const first = queueEl.querySelector('.empty');
+  if (first) first.remove();
+  Array.from(fileList).forEach(uploadFile);
+}
+
+async function uploadFile(file){
+  const row = document.createElement('div');
+  row.className = 'qrow';
+  row.innerHTML = `<span class="name" title="${file.name}">${file.name}</span>
+    <span class="id"></span>
+    <span class="stage-pill processing"><span class="sdot"></span>uploading</span>`;
+  queueEl.prepend(row);
+  const pill = row.querySelector('.stage-pill');
+  const idSpan = row.querySelector('.id');
+
+  const form = new FormData();
+  form.append('file', file);
+  try {
+    const res = await fetch(apiBase() + '/api/music/upload', { method:'POST', body: form });
+    const data = await res.json();
+    if (!res.ok) { setStage(pill, 'failed', data.error || 'upload failed'); return; }
+    idSpan.textContent = data.trackId;
+    setStage(pill, 'processing', 'processing');
+    pollStatus(data.trackId, row, pill);
+  } catch(e) {
+    setStage(pill, 'failed', 'network error');
+  }
+}
+
+function setStage(pill, kind, text){
+  pill.className = 'stage-pill ' + kind;
+  pill.innerHTML = `<span class="sdot"></span>${text}`;
+}
+
+async function pollStatus(trackId, row, pill){
+  for (let i = 0; i < 200; i++) {
+    await new Promise(r => setTimeout(r, 4000));
+    try {
+      const { ok, body } = await api(`/api/music/${trackId}/status`);
+      if (!ok) continue;
+      const last = body.stages[body.stages.length - 1];
+      if (body.overallStatus === 'Completed') {
+        const track = await api(`/api/music/${trackId}`);
+        if (track.ok) {
+          const e = track.body.emotion;
+          setStage(pill, 'completed', 'done');
+          row.insertAdjacentHTML('beforeend', emoPill(e.primaryEmotion, e.secondaryEmotion));
+        } else {
+          setStage(pill, 'completed', 'done');
+        }
+        return;
+      }
+      if (body.overallStatus === 'Failed') {
+        setStage(pill, 'failed', last.stage + ' failed');
+        return;
+      }
+      setStage(pill, 'processing', last.stage);
+    } catch(e) { /* keep polling */ }
+  }
+}
+
+/* ---------- Emotion chips (recommend) ---------- */
+const emotionChipsEl = document.getElementById('emotionChips');
+let selectedEmotion = null;
+EMOTIONS.forEach(e => {
+  const c = document.createElement('span');
+  c.className = 'chip'; c.textContent = e; c.setAttribute('role','button'); c.setAttribute('aria-pressed','false');
+  c.style.setProperty('--ec', emoVar(e));
+  c.addEventListener('click', () => {
+    const isOn = c.getAttribute('aria-pressed') === 'true';
+    emotionChipsEl.querySelectorAll('.chip').forEach(x => x.setAttribute('aria-pressed','false'));
+    if (!isOn) { c.setAttribute('aria-pressed','true'); selectedEmotion = e; } else { selectedEmotion = null; }
+  });
+  emotionChipsEl.appendChild(c);
+});
+
+/* ---------- Recommend ---------- */
+document.getElementById('recommendBtn').addEventListener('click', async () => {
+  const btn = document.getElementById('recommendBtn');
+  const resultsEl = document.getElementById('results');
+  btn.disabled = true; btn.textContent = 'Searching…';
+  resultsEl.innerHTML = '';
+  try {
+    const payload = {
+      emotion: selectedEmotion || undefined,
+      scene: document.getElementById('scene').value || undefined,
+      intensity: document.getElementById('intensity').value || undefined,
+      topK: parseInt(document.getElementById('topK').value, 10),
+    };
+    const { ok, body } = await api('/api/music/recommend', {
+      method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(payload)
+    });
+    if (!ok) { resultsEl.innerHTML = `<div class="empty">${(body && body.error) || 'Request failed'}</div>`; return; }
+    if (!body.tracks.length) { resultsEl.innerHTML = '<div class="empty">No matches yet — upload some tracks first.</div>'; return; }
+    resultsEl.innerHTML = body.tracks.map(t => `
+      <div class="track">
+        <div class="track-top">
+          <div>
+            <div class="track-name">${t.fileName || t.trackId}</div>
+            <div class="track-file">${t.trackId}</div>
+          </div>
+          <div class="track-meta">${emoPill(t.primaryEmotion, t.secondaryEmotion)}</div>
+        </div>
+        <div class="meter-row">
+          <div class="meter" style="flex:1"><i data-w="${Math.max(2, Math.min(100, t.score*100)).toFixed(0)}"></i></div>
+          <div class="score">${(t.score*100).toFixed(1)}%</div>
+        </div>
+        <div class="stat-row">
+          <span>BPM <b>${t.bpm != null ? t.bpm.toFixed(0) : '—'}</b></span>
+          <span>Energy <b>${t.energy != null ? t.energy.toFixed(2) : '—'}</b></span>
+          <span>Valence <b>${t.valence != null ? t.valence.toFixed(2) : '—'}</b></span>
+          <span>Mood <b>${t.mood || '—'}</b></span>
+        </div>
+      </div>
+    `).join('');
+    requestAnimationFrame(() => {
+      resultsEl.querySelectorAll('.meter > i').forEach(el => { el.style.width = el.dataset.w + '%'; });
+    });
+  } catch(e) {
+    resultsEl.innerHTML = '<div class="empty">Network error — check the API base URL above.</div>';
+  } finally {
+    btn.disabled = false; btn.textContent = 'Find matching tracks';
+  }
+});
+
+/* ---------- Library ---------- */
+let libraryFilterEmotion = null;
+const libraryFilterEl = document.getElementById('libraryFilter');
+function renderLibraryFilters(tracks){
+  const present = Array.from(new Set(tracks.map(t => t.emotion.primaryEmotion).filter(Boolean)));
+  libraryFilterEl.innerHTML = '';
+  const allChip = document.createElement('span');
+  allChip.className = 'chip'; allChip.textContent = 'All'; allChip.setAttribute('aria-pressed', libraryFilterEmotion ? 'false':'true');
+  allChip.addEventListener('click', () => { libraryFilterEmotion = null; loadLibraryCached(); });
+  libraryFilterEl.appendChild(allChip);
+  present.forEach(e => {
+    const c = document.createElement('span');
+    c.className = 'chip'; c.textContent = e; c.style.setProperty('--ec', emoVar(e));
+    c.setAttribute('aria-pressed', libraryFilterEmotion === e ? 'true' : 'false');
+    c.addEventListener('click', () => { libraryFilterEmotion = e; loadLibraryCached(); });
+    libraryFilterEl.appendChild(c);
+  });
+}
+let libraryCache = [];
+function loadLibraryCached(){
+  const list = libraryFilterEmotion ? libraryCache.filter(t => t.emotion.primaryEmotion === libraryFilterEmotion) : libraryCache;
+  renderLibrary(list);
+}
+function renderLibrary(tracks){
+  const el = document.getElementById('library');
+  if (!tracks.length) { el.innerHTML = '<div class="empty">No tracks match.</div>'; return; }
+  el.innerHTML = tracks.map(t => `
+    <div class="track">
+      <div class="track-top">
+        <div>
+          <div class="track-name">${t.fileName || t.trackId}</div>
+          <div class="track-file">${t.trackId}</div>
+        </div>
+        <div class="track-meta">${emoPill(t.emotion.primaryEmotion, t.emotion.secondaryEmotion)}</div>
+      </div>
+      <div class="stat-row">
+        <span>BPM <b>${t.features.bpm != null ? t.features.bpm.toFixed(0) : '—'}</b></span>
+        <span>Energy <b>${t.features.energy != null ? t.features.energy.toFixed(2) : '—'}</b></span>
+        <span>Valence <b>${t.features.valence != null ? t.features.valence.toFixed(2) : '—'}</b></span>
+        <span>Mood <b>${t.emotion.mood || '—'}</b></span>
+      </div>
+    </div>
+  `).join('');
+}
+document.getElementById('refreshLibrary').addEventListener('click', async () => {
+  const btn = document.getElementById('refreshLibrary');
+  btn.disabled = true; btn.textContent = 'Loading…';
+  try {
+    const { ok, body } = await api('/api/music?limit=200');
+    if (ok && Array.isArray(body)) {
+      libraryCache = body;
+      renderLibraryFilters(body);
+      loadLibraryCached();
+    }
+  } finally {
+    btn.disabled = false; btn.textContent = 'Refresh';
+  }
+});
+</script>
